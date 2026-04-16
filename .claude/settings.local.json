@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(curl -sL https://raw.githubusercontent.com/shinchiro/mpv-winbuild-cmake/master/packages/xvidcore.cmake)"
+    ]
+  }
+}

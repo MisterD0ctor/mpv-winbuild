@@ -1,0 +1,52 @@
+From a1b2c3d4e5f6000000000000000000000000000b Mon Sep 17 00:00:00 2001
+From: MisterD0ctor <kasper.axelsson1@gmail.com>
+Date: Fri, 17 Apr 2026 12:00:00 +0000
+Subject: [PATCH] xvidcore: fix build with C23 clang
+
+Clang 21+ defaults to -std=gnu23, where `bool` is a built-in keyword,
+so xvidcore's `typedef int bool;` in src/encoder.h fails to compile.
+Guard the typedef so the declaration is only emitted for pre-C23.
+
+---
+ packages/xvidcore-3-c23-bool.patch | 13 +++++++++++++
+ packages/xvidcore.cmake            |  7 +++++++
+ 2 files changed, 20 insertions(+)
+ create mode 100644 packages/xvidcore-3-c23-bool.patch
+
+diff --git a/packages/xvidcore-3-c23-bool.patch b/packages/xvidcore-3-c23-bool.patch
+new file mode 100644
+index 0000000..1234567
+--- /dev/null
++++ b/packages/xvidcore-3-c23-bool.patch
+@@ -0,0 +1,13 @@
++--- src/encoder.h_	2013-09-07 21:47:14.000000000 +0200
+++++ src/encoder.h	2013-09-07 22:22:13.162261180 +0200
++@@ -42,7 +42,9 @@
++  * Types
++  ****************************************************************************/
++
++-typedef int bool;
+++#if !(defined(__STDC_VERSION__) && __STDC_VERSION__ >= 202311L) && !defined(__cplusplus)
+++typedef int bool;
+++#endif
++
++ /*****************************************************************************
++  * Structures
+diff --git a/packages/xvidcore.cmake b/packages/xvidcore.cmake
+index 1111111..2222222 100644
+--- a/packages/xvidcore.cmake
++++ b/packages/xvidcore.cmake
+@@ -23,4 +23,11 @@ if(${TARGET_CPU} MATCHES "x86_64")
+     )
+ endif()
+
++ExternalProject_Add_Step(xvidcore c23-bool-fix
++    DEPENDEES download update patch
++    DEPENDERS autoconf
++    COMMAND patch -p0 < ${CMAKE_CURRENT_SOURCE_DIR}/xvidcore-3-c23-bool.patch
++    WORKING_DIRECTORY <SOURCE_DIR>
++)
++
+ cleanup(xvidcore install)
+--
+2.52.0
