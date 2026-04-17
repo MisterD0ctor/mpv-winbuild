@@ -1,7 +1,17 @@
 {
   "permissions": {
     "allow": [
-      "Bash(curl -sL https://raw.githubusercontent.com/shinchiro/mpv-winbuild-cmake/master/packages/xvidcore.cmake)"
+      "Bash(curl -sL https://raw.githubusercontent.com/shinchiro/mpv-winbuild-cmake/master/packages/xvidcore.cmake)",
+      "Bash(curl -sL https://raw.githubusercontent.com/shinchiro/mpv-winbuild-cmake/master/packages/libsixel.cmake)",
+      "Read(//tmp/libsixel/src/**)",
+      "Read(//tmp/libsixel/**)",
+      "Read(//tmp/mpv-winbuild-cmake/**)",
+      "Bash(sed -i 's|<test@test.com>|<kasper.axelsson1@gmail.com>|' /tmp/libsixel-outer.patch)",
+      "Bash(cp /tmp/libsixel-outer.patch 'c:/Users/kaspe/Development/mpv-winbuild/patch/0004-libsixel-fix-test2-allocator-scope.patch')"
+    ],
+    "additionalDirectories": [
+      "\\tmp\\mpv-winbuild-cmake2\\packages",
+      "c:\\tmp\\mpv-winbuild-cmake2\\packages"
     ]
   }
 }

@@ -1,0 +1,73 @@
+From 57d235c0439e0211a4ac261cb7f33f294d53e480 Mon Sep 17 00:00:00 2001
+From: MisterD0ctor <kasper.axelsson1@gmail.com>
+Date: Fri, 17 Apr 2026 04:16:39 +0200
+Subject: [PATCH] libsixel: fix test2 allocator scope when HAVE_GDK_PIXBUF2 is
+ off
+
+libsixel's src/loader.c declares `allocator` inside #if HAVE_GDK_PIXBUF2
+but references it in the unconditional end: cleanup block. Under
+`--disable-tests` the autoconf definition still sets HAVE_TESTS=1
+(action-if-given also fires for --disable-X), so the broken test code
+gets compiled when GDK_PIXBUF2 isn't available.
+
+Apply a source patch moving the allocator declaration out of the
+HAVE_GDK_PIXBUF2 guard, and wire it in via PATCH_COMMAND.
+---
+ ...sixel-0001-fix-test2-allocator-scope.patch | 32 +++++++++++++++++++
+ packages/libsixel.cmake                       |  1 +
+ 2 files changed, 33 insertions(+)
+ create mode 100644 packages/libsixel-0001-fix-test2-allocator-scope.patch
+
+diff --git a/packages/libsixel-0001-fix-test2-allocator-scope.patch b/packages/libsixel-0001-fix-test2-allocator-scope.patch
+new file mode 100644
+index 0000000..160b6e9
+--- /dev/null
++++ b/packages/libsixel-0001-fix-test2-allocator-scope.patch
+@@ -0,0 +1,32 @@
++From 2c3d4e5f67890abcdef0123456789abcdef012345 Mon Sep 17 00:00:00 2001
++From: MisterD0ctor <kasper.axelsson1@gmail.com>
++Date: Fri, 17 Apr 2026 12:00:00 +0000
++Subject: [PATCH] test2: declare allocator outside HAVE_GDK_PIXBUF2
++
++The `end:` cleanup block references `allocator` unconditionally, but
++the declaration lived inside `#if HAVE_GDK_PIXBUF2`, which breaks the
++build when HAVE_TESTS=1 and HAVE_GDK_PIXBUF2 is unset.
++---
++ src/loader.c | 2 +-
++ 1 file changed, 1 insertion(+), 1 deletion(-)
++
++diff --git a/src/loader.c b/src/loader.c
++--- a/src/loader.c
+++++ b/src/loader.c
++@@ -1523,12 +1523,12 @@
++ test2(void)
++ {
++     int nret = EXIT_FAILURE;
+++    sixel_allocator_t *allocator = NULL;
++ #if HAVE_GDK_PIXBUF2
++     size_t i;
++     FILE *fp;
++     char const *filename = NULL;
++     unsigned char *pixels = NULL;
++-    sixel_allocator_t *allocator = NULL;
++     SIXELSTATUS status;
++     static char const * const candidates[] = {
++         "../images/snake.png",
++-- 
++2.52.0
++
+diff --git a/packages/libsixel.cmake b/packages/libsixel.cmake
+index 629b183..2f8caa6 100644
+--- a/packages/libsixel.cmake
++++ b/packages/libsixel.cmake
+@@ -3,6 +3,7 @@ ExternalProject_Add(libsixel
+     SOURCE_DIR ${SOURCE_LOCATION}
+     GIT_CLONE_FLAGS "--sparse --filter=tree:0"
+     GIT_CLONE_POST_COMMAND "sparse-checkout set --no-cone /* !images"
++    PATCH_COMMAND ${EXEC} git am --3way ${CMAKE_CURRENT_SOURCE_DIR}/libsixel-*.patch
+     UPDATE_COMMAND ""
+     CONFIGURE_COMMAND ${EXEC} <SOURCE_DIR>/autogen.sh && CONF=1 <SOURCE_DIR>/configure
+         --host=${TARGET_ARCH}
+-- 
+2.37.3.windows.1
+
